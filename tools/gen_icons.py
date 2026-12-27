@@ -125,8 +125,8 @@ def main():
             f.write(wrapper)
 
         # PS5 homescreen icon (512x512) and Windows .exe icon (16-256px)
-        with open(ICON0, "wb") as f:
-            f.write(render(wrapper_path, 512))
+        #with open(ICON0, "wb") as f:
+        #   f.write(render(wrapper_path, 512))
         pngs = [(size, render(wrapper_path, size)) for size in ICO_SIZES]
         with open(ICON_ICO, "wb") as f:
             f.write(build_ico(pngs))
