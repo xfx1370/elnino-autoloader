@@ -13,13 +13,14 @@ After the jailbreak succeeds and elfldr is listening on `127.0.0.1:9021`, the pa
 
 ## Download
 
-- Release page: [elnino-v1.0.6](https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.6)
-- Installer ELF: [`eymenhuda-elninoautoloader.elf`](https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.6/eymenhuda-elninoautoloader.elf)
+- Release page: [elnino-v1.0.7](https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.7)
+- Installer ELF: [`eymenhuda-elninoautoloader.elf`](https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.7/eymenhuda-elninoautoloader.elf)
 
 ## Features
 
 - **Firmware 14.00 - 14.42** support (14.00, 14.10, 14.20, 14.22, 14.23, 14.40 and 14.42 offsets/calibrations bundled).
 - **Fully offline chain**: the ElNino page is embedded in the installer, verified by AppCache, and served from the local cache afterwards. Cache-busting query strings and the remote `breadjs.github.io` fallback were removed so offline loading always hits the cache.
+- **Faster boot**: the chain scripts load in parallel with ordered execution, the minified `boot.fast.min.js` bundle is embedded instead of the full source, unused helper modules are no longer loaded, and the waits use the proven v1.0.6-safe defaults (`wait=1`, `copywait=1`, `spin=2`, FontRanges yield/stage 10 ms); faster values remain opt-in through URL overrides.
 - **Homescreen app** named **ElNino eymenhuda's Fork**, with the project's `project-logo.png` as its icon (512x512) and the installer page logo.
 - **Fully offline payload handoff**: the installer writes the bundled unified autoloader + Payload Manager v0.6.6 to `/data/elnino_autoloader/autoload.elf`; after the chain succeeds the page passes it to elfldr with a local `file:/` URI. It runs `ps5_autoloader/autoload.txt` if present, otherwise launches the Payload Manager.
 - **Self-contained installer**: exposes the cached page over `127.0.0.1:18183`, serves `/install` and shuts down after installing. Uses title ID `ELNA00001` so it does not collide with the upstream Wobkot autoloader app.
@@ -62,17 +63,20 @@ Append to the app's library URL (or to the ElNino page URL when testing in a bro
 | :-------- | :-----: | :----- |
 | `?noautoload=1` or `?nopld=1` | off | Stop after the jailbreak, stay on the result page |
 | `?autoloaddelay=<ms>` or `?plddelay=<ms>` | `500` | Wait before handing off to elfldr (0-60000) |
+| `?readypoll=1` | off | Opt-in diagnostic: poll `127.0.0.1:9021` before the handoff instead of the fixed delay |
+| `?probe9021=1` | off | Diagnostic: probe elfldr after the chain and log the result |
 | `?autoload=<url>` | `file:/data/elnino_autoloader/autoload.elf` | Override the autoloader payload ELF URL |
 | `?livedetail=1` | off | Stream detailed probe/timing logs after the heap-sensitive FontRanges phase |
 | `?liveall=1` | off | Stream detailed logs from the very start (may affect exploit stability) |
 | `?timing=0` | on | Silence the `[time]` phase summary |
-| `?fryield=<ms>` / `?frdelay=<ms>` | `10` | FontRanges redirect yield / stage delay (0-500) |
-| `?wait=<ms>` / `?spin=<ms>` / `?gpuwait=<ms>` | `1` / `2` / `1000` | Kernel wait, spin cap and GPU DMA wait |
+| `?fryield=<ms>` / `?frdelay=<ms>` | `10` / `10` | FontRanges redirect yield / stage delay (0-500) |
+| `?wait=<ms>` / `?copywait=<ms>` / `?spin=<ms>` / `?gpuwait=<ms>` | `1` / `1` / `2` / `1000` | Kernel wait default, GPU-copy wait safety floor, spin cap and GPU DMA wait |
 
 ElNino's own timing/tuning switches are also documented in the [ElNino fork README](https://github.com/eymenhuda/elnino#url-options-fork-additions).
 
 ## What changed from upstream ps5-webkit-autoloader
 
+- **v1.0.7:** synced with the latest ElNino fork optimizations: parallel ordered script loading, minified `boot.fast.min.js` default boot (only the minified boot is embedded in the installer), inlined boot helpers with retired `rop.js`/`call.js`/`arena.js`/`userland.js` loads removed, detailed phase timing marks and `[time]` counters, the proven v1.0.6-safe wait/yield defaults kept (`wait=1`, `copywait=1`, `spin=2`, FontRanges yield/stage `10 ms`; faster values remain opt-in via URL overrides after `P12FD_PIPE_FP_BAD`/`P12FD_UCRED_MISMATCH` showed the 0/2 ms and 3 ms tuning was unstable), and opt-in elfldr ready-poll diagnostic (`?readypoll=1`; the fixed 500 ms handoff delay remains the default for the offline AppCache app); frontend version bumped to 1.0.7.
 - **v1.0.6:** compact autoloader UI (smaller rem-based scale, smaller logo/title/credits, tighter padding) and a log panel that fills the screen; installer page restyled to match (black monochrome theme, monospace font, console-style status/log panel and repair dialog); install-complete instructions highlighted in a bordered banner; frontend version bumped so AppCache refreshes.
 - **v1.0.5:** faster ElNino jailbreak (tighter kernel/FontRanges waits, URL-tunable timing), opt-in live probe/timing logging (`?livedetail=1`), and 500 ms elfldr handoff delay.
 - **v1.0.4:** switched the embedded payload back to the original **Payload Manager v0.6.6** stock theme (no UI theme overrides).

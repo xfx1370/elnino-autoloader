@@ -22,8 +22,11 @@ frontend/elnino/          ElNino page embedded in the installer and cached by th
   src/main.js             Firmware gate, script loader, chain driver, payload handoff
   src/firmware/           supported.js, impl.js, offsets/ and calibration/ per firmware
   src/webkit/             FontRanges / arbitrary R/W primitives and verdict resolution
-  src/native/             boot.fast.js (kernel chain), rop.js, call.js, arena.js
-  src/userland.js         Native syscall helpers built on the chain
+  src/native/             boot.fast.min.js (kernel chain, embedded; readable
+                          boot.fast.js stays in source but is not staged)
+                          rop.js/call.js/arena.js and src/userland.js remain
+                          in source for reference but are no longer loaded or
+                          staged (helpers are inlined in src/core.js)
 frontend/installer-page/  Installer page served during caching (/install, /logs, repair)
 frontend/pointer/         Homescreen entry: firmware + __complete__ check -> versioned page
 payloads/autoload.elf     ps5-unified-autoloader v0.1.8 + original Payload Manager v0.6.6
@@ -75,9 +78,10 @@ never installs a shortcut. `SIMULATE=1|2` builds and
    (`major.minor`, minor parsed as hex) and checks it against `SUPPORTED_FIRMWARES`
    from `src/firmware/supported.js`.
 3. For a supported firmware, `main.js` loads the matching
-   `offsets/<fw>.js` and `calibration/<fw>.js`, then `impl.js`, `webkit/arw.js`,
-   `native/boot.fast.js`, `native/rop.js`, `native/call.js`, `native/arena.js`,
-   `userland.js` and `webkit/fontranges-entry.js`.
+   `offsets/<fw>.js`, `calibration/<fw>.js`, `impl.js`, `webkit/arw.js`,
+   `native/boot.fast.min.js` and `webkit/fontranges-entry.js` in parallel with
+   ordered execution. Retired helper modules (`rop.js`, `call.js`, `arena.js`,
+   `userland.js`) are not loaded; their boot helpers are inlined in `core.js`.
 4. `fontranges_main()` runs the chain. Progress milestones are mirrored to the
    log via `screen_step()` (curated ~20-line step list; detailed probe logs are
    opt-in with `?livedetail=1` / `?liveall=1` to avoid DOM work during the
@@ -85,12 +89,13 @@ never installs a shortcut. `SIMULATE=1|2` builds and
    short-circuit: `boot.fast.js` checks the persistent `security_flags` values
    (`p12AlreadyJb`) and reports `ALREADY_JAILBROKEN|secflags-preset` without
    re-patching when all four markers are already set.
-5. On success (`result.ok`), the page shows the success banner and, after the
-   handoff delay (default 500 ms, `?autoloaddelay=` / `?plddelay=`), performs a
+5. On success (`result.ok`), the page shows the success banner and performs a
    top-level navigation to
    `http://127.0.0.1:9021/?uri=file:/data/elnino_autoloader/autoload.elf`
    (`?autoload=<url>` overrides the payload URL; `?noautoload=1`/`?nopld=1` skips
-   the handoff). elfldr loads and spawns that local ELF; no network is required.
+   the handoff). The offline AppCache page keeps the proven fixed 500 ms delay
+   by default; `?readypoll=1` opts into `127.0.0.1:9021` fetch polling.
+   elfldr loads and spawns that local ELF; no network is required.
 6. The unified autoloader looks for `ps5_autoloader/autoload.txt` on
    `/mnt/usb0`-`/mnt/usb7` or `/data`: if found it loads the listed payloads
    (`@sync`, `!<ms>` supported); otherwise it starts the embedded Payload Manager.

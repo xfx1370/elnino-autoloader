@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.0.7] - 2026-12-27
+
+### Changed
+* Synced the embedded ElNino page with the latest fork optimizations:
+  parallel script loading with ordered execution, minified
+  `boot.fast.min.js` default boot, inlined boot helpers so `rop.js`,
+  `call.js`, `arena.js` and `userland.js` are no longer loaded, and dead
+  native diagnostics removed.
+* Added detailed phase timing marks and the final `[time] counters:` summary
+  (`frStage`, wait/spin calls, probe/beacon counts).
+* Kept the v1.0.6-safe wait/yield defaults on every firmware: `wait=1`,
+  `copywait=1`, `spin=2`, FontRanges yield/stage delays 10 ms. Faster tuning
+  (0/2 ms waits, 3 ms yields) caused `P12FD_UCRED_MISMATCH` /
+  `P12FD_PIPE_BUF_FAIL` on 14.42 and intermittent `P12FD_PIPE_FP_BAD` on
+  14.23, so it remains available only through URL overrides.
+* Autoloader handoff keeps the fixed 500 ms delay by default (explicit
+  `?autoloaddelay=`/`?plddelay=` still overrides); elfldr polling is available
+  as an opt-in diagnostic with `?readypoll=1` but is not the default on the
+  offline AppCache page, where a blocked probe could delay the handoff by 5 s.
+* Staged page now embeds only `boot.fast.min.js`; the readable source and
+  retired helper modules are excluded from the AppCache page.
+* Frontend version bumped to 1.0.7 so WebKit AppCache refreshes the pages.
+
 ## [v1.0.6] - 2026-12-26
 
 ### Changed
