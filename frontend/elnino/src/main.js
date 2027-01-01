@@ -107,14 +107,14 @@ async function main() {
 
   // Fetch the independent chain scripts in parallel; script.async=false keeps
   // execution in insertion order so dependencies (offsets -> calibration ->
-  // impl -> arw/boot -> fontranges-entry) stay identical. The minified fast
-  // boot bundle is the default on the offline page as well.
+  // impl -> arw/boot -> fontranges-entry) stay identical. The readable fast
+  // boot source is the default (and embedded) boot on the offline page.
   const chainScripts = [
     `src/firmware/offsets/${FW_VERSION}.js`,
     `src/firmware/calibration/${FW_VERSION}.js`,
     'src/firmware/impl.js',
     'src/webkit/arw.js',
-    'src/native/boot.fast.min.js',
+    'src/native/boot.fast.js',
     'src/webkit/fontranges-entry.js',
   ];
   await Promise.all(
@@ -139,6 +139,8 @@ async function main() {
 
   const result = await fontranges_main();
   mark_time('main: chain returned');
+
+  try { if (window.__p12fdTrace) logger.info(`p12fd-pipe2 trace: ${window.__p12fdTrace}`); } catch (ignore_trace) {}
 
   if (!result.ok) {
     logger.error(`verdict: ${result.verdict}`);
@@ -214,8 +216,8 @@ async function main() {
     const delayRaw = params.get('autoloaddelay') || params.get('plddelay') || '';
     const delayMatch = /^(\d+)$/.exec(delayRaw);
     const delay = delayMatch ? Math.max(0, Math.min(60000, Number(delayMatch[1]))) : 500;
-    // The installer writes the bundled unified autoloader (with Payload
-    // Manager v0.6.6 embedded) to internal storage, so handoff is fully offline.
+    // The installer writes the bundled unified autoloader (with its Payload
+    // Manager payload embedded) to internal storage, so handoff is fully offline.
     // elfldr's ?uri= endpoint accepts file:/ paths.
     const defaultUrl = 'file:/data/elnino_autoloader/autoload.elf';
     const payloadUrl = params.get('autoload') || defaultUrl;
@@ -227,8 +229,9 @@ async function main() {
     const go = () => { try { window.location.href = dest; } catch (e) {} };
     // The offline app page is served from AppCache, where polling
     // 127.0.0.1:9021 can fail until its 5 s timeout and delay the handoff.
-    // Keep the proven 500 ms fixed delay as the default; ready-poll is opt-in
-    // with ?readypoll=1 for diagnostics.
+    // Keep the proven fixed 500 ms delay as the default; override with
+    // ?plddelay=<ms> (or ?autoloaddelay=<ms>), or use ?readypoll=1 to poll
+    // 127.0.0.1:9021 instead.
     const readyQuery = params.get('readypoll');
     const useReadyPoll = readyQuery === '1';
     if (useReadyPoll) {

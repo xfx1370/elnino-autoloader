@@ -13,16 +13,16 @@ After the jailbreak succeeds and elfldr is listening on `127.0.0.1:9021`, the pa
 
 ## Download
 
-- Release page: [elnino-v1.0.7](https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.7)
-- Installer ELF: [`eymenhuda-elninoautoloader.elf`](https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.7/eymenhuda-elninoautoloader.elf)
+- Release page: [elnino-v1.0.8](https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.8)
+- Installer ELF: [`eymenhuda-elninoautoloader.elf`](https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.8/eymenhuda-elninoautoloader.elf)
 
 ## Features
 
 - **Firmware 14.00 - 14.42** support (14.00, 14.10, 14.20, 14.22, 14.23, 14.40 and 14.42 offsets/calibrations bundled).
 - **Fully offline chain**: the ElNino page is embedded in the installer, verified by AppCache, and served from the local cache afterwards. Cache-busting query strings and the remote `breadjs.github.io` fallback were removed so offline loading always hits the cache.
-- **Faster boot**: the chain scripts load in parallel with ordered execution, the minified `boot.fast.min.js` bundle is embedded instead of the full source, unused helper modules are no longer loaded, and the waits use the proven v1.0.6-safe defaults (`wait=1`, `copywait=1`, `spin=2`, FontRanges yield/stage 10 ms); faster values remain opt-in through URL overrides.
+- **Faster boot**: the chain scripts load in parallel with ordered execution, the readable `boot.fast.js` source is embedded directly (matching the ElNino test branch), unused helper modules are no longer loaded, and the waits use the tuned test defaults (`wait=2`, `copywait=2`, `spin=3`, `gpuwait=20`, FontRanges yield/stage 15 ms). The P12FD stage fills both 2 MB donor shm files with PAT before free, pins WebContent to CPU 9 before the reclaim, frees both donors with a 10 ms settle, retries fd-table reclamation in-run (8192 then 16384 entries) on `ENTRY_MISS`, and logs `P12FD_DONOR_FILL` / `P12FD_SCAN0` markers; FontRanges forge sprays are bounded and released after handoff.
 - **Homescreen app** named **ElNino eymenhuda's Fork**, with the project's `project-logo.png` as its icon (512x512) and the installer page logo.
-- **Fully offline payload handoff**: the installer writes the bundled unified autoloader + Payload Manager v0.6.6 to `/data/elnino_autoloader/autoload.elf`; after the chain succeeds the page passes it to elfldr with a local `file:/` URI. It runs `ps5_autoloader/autoload.txt` if present, otherwise launches the Payload Manager.
+- **Fully offline payload handoff**: the installer writes the bundled unified autoloader + Payload Manager to `/data/elnino_autoloader/autoload.elf`; after the chain succeeds the page passes it to elfldr with a local `file:/` URI. It runs `ps5_autoloader/autoload.txt` if present, otherwise launches the Payload Manager.
 - **Self-contained installer**: exposes the cached page over `127.0.0.1:18183`, serves `/install` and shuts down after installing. Uses title ID `ELNA00001` so it does not collide with the upstream Wobkot autoloader app.
 - **Diagnostics without required parameters**: sensible defaults work out of the box; optional URL switches are listed below.
 - **No Wobkot / Relapse dependency**: only the lean ElNino page files are staged into the installer.
@@ -40,7 +40,7 @@ If an exploit attempt fails, fully power-cycle the PS5 (standby/restart is not e
 
 ## Payloads (`autoload.txt`)
 
-The installer embeds `payloads/autoload.elf` (ps5-unified-autoloader v0.1.8 with the original Payload Manager v0.6.6, rebuilt with PS5 Payload SDK `dfcd88c` for firmware 1.00 - 14.42) and writes it to `/data/elnino_autoloader/autoload.elf`.
+The installer embeds `payloads/autoload.elf` (ps5-unified-autoloader v0.1.8 with the bundled Payload Manager payload, rebuilt with PS5 Payload SDK `dfcd88c` for firmware 1.00 - 14.42) and writes it to `/data/elnino_autoloader/autoload.elf`.
 
 After the ElNino chain succeeds, the page hands that local file to elfldr:
 
@@ -69,13 +69,14 @@ Append to the app's library URL (or to the ElNino page URL when testing in a bro
 | `?livedetail=1` | off | Stream detailed probe/timing logs after the heap-sensitive FontRanges phase |
 | `?liveall=1` | off | Stream detailed logs from the very start (may affect exploit stability) |
 | `?timing=0` | on | Silence the `[time]` phase summary |
-| `?fryield=<ms>` / `?frdelay=<ms>` | `10` / `10` | FontRanges redirect yield / stage delay (0-500) |
-| `?wait=<ms>` / `?copywait=<ms>` / `?spin=<ms>` / `?gpuwait=<ms>` | `1` / `1` / `2` / `1000` | Kernel wait default, GPU-copy wait safety floor, spin cap and GPU DMA wait |
+| `?fryield=<ms>` / `?frdelay=<ms>` | `15` / `15` | FontRanges redirect yield / stage delay (0-500) |
+| `?wait=<ms>` / `?copywait=<ms>` / `?spin=<ms>` / `?gpuwait=<ms>` | `2` / `2` / `3` / `20` | Kernel wait default, GPU-copy wait safety floor, spin cap and GPU DMA wait |
 
 ElNino's own timing/tuning switches are also documented in the [ElNino fork README](https://github.com/eymenhuda/elnino#url-options-fork-additions).
 
 ## What changed from upstream ps5-webkit-autoloader
 
+- **v1.0.8:** synced with the ElNino `test2` branch final state: readable `boot.fast.js` embedded directly (no `boot.fast.min.js`), dual 2 MB donor pools (256 pages) with full PAT fills via one 128-entry `writev`, in-run fd-table reclaim retry on `P12FD_ENTRY_MISS` (8192 then 16384 entries), WebContent CPU 9 pinning before reclaim, bounded FontRanges forge sprays with post-handoff release, `wait=2` / `copywait=2` / `spin=3` / `gpuwait=20` / FontRanges 15 ms defaults, and direct `P12FD_*` / `FR-RELEASE` log markers. Handoff remains a fixed 500 ms by default and the embedded Payload Manager wording is version-agnostic.
 - **v1.0.7:** synced with the latest ElNino fork optimizations: parallel ordered script loading, minified `boot.fast.min.js` default boot (only the minified boot is embedded in the installer), inlined boot helpers with retired `rop.js`/`call.js`/`arena.js`/`userland.js` loads removed, detailed phase timing marks and `[time]` counters, the proven v1.0.6-safe wait/yield defaults kept (`wait=1`, `copywait=1`, `spin=2`, FontRanges yield/stage `10 ms`; faster values remain opt-in via URL overrides after `P12FD_PIPE_FP_BAD`/`P12FD_UCRED_MISMATCH` showed the 0/2 ms and 3 ms tuning was unstable), and opt-in elfldr ready-poll diagnostic (`?readypoll=1`; the fixed 500 ms handoff delay remains the default for the offline AppCache app); frontend version bumped to 1.0.7.
 - **v1.0.6:** compact autoloader UI (smaller rem-based scale, smaller logo/title/credits, tighter padding) and a log panel that fills the screen; installer page restyled to match (black monochrome theme, monospace font, console-style status/log panel and repair dialog); install-complete instructions highlighted in a bordered banner; frontend version bumped so AppCache refreshes.
 - **v1.0.5:** faster ElNino jailbreak (tighter kernel/FontRanges waits, URL-tunable timing), opt-in live probe/timing logging (`?livedetail=1`), and 500 ms elfldr handoff delay.
@@ -92,7 +93,7 @@ ElNino's own timing/tuning switches are also documented in the [ElNino fork READ
 frontend/elnino/            Embedded ElNino page (index.html, styles.css, logo, src/, elfldr.elf)
 frontend/installer-page/    Browser installer page served by the installer ELF
 frontend/pointer/           Homescreen app entry page (firmware check + cache marker check)
-payloads/autoload.elf       Bundled ps5-unified-autoloader v0.1.8 with original Payload Manager v0.6.6
+payloads/autoload.elf       Bundled ps5-unified-autoloader v0.1.8 with the embedded Payload Manager payload
 payloads/*.js               Upstream legacy payload helpers (not used by the ElNino page)
 tools/build_elnino_page.py  Stages the ElNino page into build/autoloader
 tools/gen_embedded_autoload.py  Compresses payloads/autoload.elf into embedded_autoload.[ch]
@@ -142,7 +143,8 @@ If this autoloader saved you time or helped you out, you can buy me a coffee. It
 - **itsPLK** - ps5-webkit-autoloader, ps5-unified-autoloader, ps5-elfldr
 - **ufm42, soniciso1, john-tornblom** and contributors - upstream WebKit / Relapse / SDK work
 - **sidharthify**, **n13ldo** and ElNino contributors - firmware 14.00 / 14.40 support
+- **Andrew-dll (Galberik)** - original author of the bundled ElNino `userland.js` and `arena.js` native helper files (MIT License; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
 
 ## License
 
-GPL-3.0 - see [LICENSE](LICENSE).
+GPL-3.0 - see [LICENSE](LICENSE). Third-party MIT-licensed portions from Galberik/Andrew-dll are documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

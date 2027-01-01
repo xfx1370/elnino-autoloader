@@ -2,6 +2,88 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v1.0.8] - 2026-12-31
+
+### Added
+* Third-party notice and credit for **Galberik** by **Andrew-dll** (MIT License) covering the bundled ElNino `userland.js` and `arena.js` native helper files, which entered through the upstream BreadJS/elnino repository. See `THIRD_PARTY_NOTICES.md`.
+
+### Changed
+* Synced the embedded ElNino frontend with the `test2` branch final state (`54a525b`):
+  - Enlarged the donor pool from 48 to 128 pages (2 MB), then to two 2 MB donor pools (128 + 128 = 256 pages) with `p12fdPageVa(i)` mapping and 256-page initial/retry scans (`03debc8`, `5cfa2a3`, `ebc84ce`).
+  - Added in-run fd-table reclaim retry on `P12FD_ENTRY_MISS`: grow to 8192 then 16384 entries and rescan before failing; candidate generation widens (`maxK` 6/12/24, `maxFd` 0x83c/0x1000/0x2000); the page scanner uses 32-bit half-word reads and the compact `ENTRY_MISS` summary (`none|pages=256|firstAll=...`).
+  - Bounded retry waits: one 50 ms settle after each grow, 2 ms for retry page scans, and one 100 ms settle after a successful retry before F_GETFL/forge.
+  - Switched fd reclaim to atomic single-chain `close(tgtFd)` + `pipe2(pipeFds, 0)` with `p12fd-pipe2 trace`, and added high-fd candidate preference (`fd > 32`, fallback to all candidates).
+  - Fixed the `gpuwait` timespec conversion (real milliseconds; default 20 ms); wait defaults are `wait=2 ms`, `copywait=2 ms`, `spin=3 ms`.
+  - Pinned the WebContent thread to CPU 9 before fd-table reclaim via `cpuset_setaffinity` syscall 488 (16-byte mask) and added the `p12fd-cpupin` screen step (`7dc89c2`).
+  - Freed both 2 MB donor pools and added a 10 ms settle before the reclaim dup; kept `p12v2_fd` open for `pipe2`; logged `ftB2` (`ea212d0`).
+  - Filled every page of both 2 MB donor shm files with PAT using one 128-entry `writev` before mmap/COW/free (replacing the four-page `pwrite` fills) and verified the full `0x200000` byte write for both donors (`ac8061c`).
+  - Bounded FontRanges forge sprays to the last 8 cycles (`FR_SPRAY_KEEP`) and released `fr_spray`/`fr_keep` after `SETJMP_CAPTURE` (`FR-RELEASE`) (`775fcf8`).
+  - Added detailed per-probe/redirect timing marks, per-wait requested/actual counters and wait/work breakdown in `core.js`/`fontranges-entry.js`; FontRanges yield/stage defaults are 15/15 ms.
+  - Added direct logger markers for `P12FD_CPUPIN`, `P12FD_FREE_RECLAIM` (`ftB`/`ftB2`), `P12FD_RETRY1/2_GROW`, `P12FD_RETRY1/2_SCAN`, `FR-RELEASE`, `P12FD_DONOR_FILL|donor=1|2` and `P12FD_SCAN0|payPages=...` (`514249d`, `1469c8a`).
+* Switched the autoloader page to stage and load the readable `boot.fast.js` directly; removed `boot.fast.min.js` from the repository and staged page; updated build/test docs accordingly.
+* Removed hardcoded Payload Manager v0.6.6 wording from the frontend handoff comment and docs; the autoloader now describes the bundled Payload Manager payload generically.
+* Bumped WKAL_VERSION from 1.0.7 to 1.0.8.
+
+## [v1.0.8-prerelease06] - 2026-12-31
+
+### Changed
+* Ported `ac8061c` from the elnino `test2` branch: fill every page of both 2 MB donor shm files with PAT using one 128-entry `writev` before mmap/COW/free (upstream stability parity; replaces the old four-page `pwrite` fills).
+* Ported `1469c8a` from the elnino `test2` branch: direct log markers `P12FD_DONOR_FILL|donor=1|2` and `P12FD_SCAN0|payPages=...` so the full-donor fill and initial scan state are visible in captured page logs.
+* Removed hardcoded Payload Manager v0.6.6 wording from handoff comments/docs; the autoloader may launch a different or self-updated Payload Manager build. The elnino test2 handoff log line was likewise made version-agnostic.
+* Not included (reverted in test2): fine-scan sub-page attempts, the `?p12fdsimmiss=1` simulation hook, default-on `livedetail`, and the `?p12fdretry=1` force-retry hook.
+* Kept autoloader-specific behavior: readable `boot.fast.js`, 500 ms Payload Manager handoff delay, offline AppCache `index.html`, and `file:/data/elnino_autoloader/autoload.elf` handoff.
+* Bumped WKAL_VERSION from 1.0.8-prerelease05 to 1.0.8-prerelease06.
+
+## [v1.0.8-prerelease05] - 2026-12-31
+
+### Changed
+* Synced `frontend/elnino/src` from the elnino `test2` branch final state (`54a525b`):
+  - `7dc89c2`: pin the WebContent thread to CPU 9 before fd-table reclaim (`cpuset_setaffinity` syscall 488, 16-byte mask) and show the `p12fd-cpupin` screen step
+  - `ea212d0`: free both 2 MB donor pools and settle 10 ms before the reclaim dup; keep `p12v2_fd` open for `pipe2`; log `ftB2`
+  - `775fcf8`: bound FontRanges forge sprays to the last 8 cycles and release `fr_spray`/`fr_keep` after `SETJMP_CAPTURE` (`FR-RELEASE`)
+  - `514249d`: direct `logger.info` markers for `P12FD_CPUPIN`, `P12FD_FREE_RECLAIM` (ftB/ftB2), `P12FD_RETRY1/2_GROW`, `P12FD_RETRY1/2_SCAN` and `FR-RELEASE`
+* Not included (reverted in test2): default-on `livedetail` changes and the `?p12fdretry=1` force-retry hook.
+* Kept autoloader-specific behavior: readable `boot.fast.js`, 500 ms Payload Manager handoff delay, offline AppCache `index.html`, and `file:/data/elnino_autoloader/autoload.elf` handoff.
+* Bumped WKAL_VERSION from 1.0.8-prerelease04 to 1.0.8-prerelease05.
+
+## [v1.0.8-prerelease04] - 2026-12-31
+
+### Changed
+* Restored the default Payload Manager handoff delay from 15000 ms back to **500 ms** after the v1.0.8-prerelease03 test cycle (the 15 s delay was only for photographing the success log). `?plddelay=<ms>` / `?autoloaddelay=<ms>` and `?readypoll=1` still work.
+* Bumped WKAL_VERSION from 1.0.8-prerelease03 to 1.0.8-prerelease04.
+
+## [v1.0.8-prerelease03] - 2026-12-30
+
+### Changed
+* Synced `boot.fast.js` from the elnino `test2` branch (commits `03debc8`, `5cfa2a3`, `ebc84ce`):
+  - added in-run fd-table reclaim retry on `P12FD_ENTRY_MISS` (upstream `0219c32`): grow to 8192 then 16384 entries and rescan 256 pages before failing
+  - added a second 2 MB donor pool (128 + 128 = 256 pages), `p12fdPageVa(i)` mapping, 256-page initial/retry scans and dual-pool forge/restore/write/active-page handling
+  - switched the page scanner to 32-bit half-word reads and compacted the ENTRY_MISS summary (`none|pages=256|firstAll=...`)
+  - bounded retry waits: one 50 ms settle after each grow, normal 2 ms wait for retry page scans, one 100 ms settle after a successful retry before F_GETFL/forge
+* Kept autoloader-specific behavior: readable `boot.fast.js`, 15 s Payload Manager handoff, offline AppCache `index.html` and `file:/data/elnino_autoloader/autoload.elf` handoff.
+* Bumped WKAL_VERSION from 1.0.8-prerelease02 to 1.0.8-prerelease03.
+
+## [v1.0.8-prerelease02] - 2026-12-30
+
+### Changed
+* Increased the default Payload Manager handoff delay from 500 ms to **15000 ms (15 s)** so the successful jailbreak log stays on screen long enough for testers to photograph it. `?plddelay=<ms>` / `?autoloaddelay=<ms>` still override the delay and `?readypoll=1` still polls elfldr.
+* Bumped WKAL_VERSION from 1.0.8-prerelease01 to 1.0.8-prerelease02.
+* Restored the original GitHub Actions workflow triggers/runner after the local-build investigation.
+
+## [v1.0.8-prerelease01] - 2026-12-30
+
+### Changed
+* Synced the embedded ElNino frontend from the stable local-server test branch:
+  - donor pool enlarged from 48 to 128 pages (2 MB)
+  - atomic single-chain `close(tgtFd)` + `pipe2(pipeFds, 0)` with `p12fd-pipe2 trace`
+  - high-fd candidate preference (`fd > 32`) to avoid low-fd pipe slot races
+  - fixed `gpuwait` timespec (now real milliseconds; default 20 ms)
+  - wait=2 ms, copywait=2 ms, spin=3 ms, FontRanges yield/stage 15/15 ms defaults
+  - detailed per-stage `[time]` instrumentation and wait/work counters
+* Kept autoloader-specific `index.html` (offline AppCache-safe script load) and `main.js` handoff to `file:/data/elnino_autoloader/autoload.elf`.
+* Switched the autoloader page to stage and load the readable `boot.fast.js` directly; removed the regenerated `boot.fast.min.js` from the staged page (and from the repository), matching the test branch's default.
+* Bumped WKAL_VERSION from 1.0.7 to 1.0.8-prerelease01.
+
 ## [v1.0.7] - 2026-12-27
 
 ### Changed

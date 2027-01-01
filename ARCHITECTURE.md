@@ -22,14 +22,14 @@ frontend/elnino/          ElNino page embedded in the installer and cached by th
   src/main.js             Firmware gate, script loader, chain driver, payload handoff
   src/firmware/           supported.js, impl.js, offsets/ and calibration/ per firmware
   src/webkit/             FontRanges / arbitrary R/W primitives and verdict resolution
-  src/native/             boot.fast.min.js (kernel chain, embedded; readable
-                          boot.fast.js stays in source but is not staged)
+  src/native/             boot.fast.js (kernel chain, embedded; the minified
+                          boot.fast.min.js stays in source but is not staged)
                           rop.js/call.js/arena.js and src/userland.js remain
                           in source for reference but are no longer loaded or
                           staged (helpers are inlined in src/core.js)
 frontend/installer-page/  Installer page served during caching (/install, /logs, repair)
 frontend/pointer/         Homescreen entry: firmware + __complete__ check -> versioned page
-payloads/autoload.elf     ps5-unified-autoloader v0.1.8 + original Payload Manager v0.6.6
+payloads/autoload.elf     ps5-unified-autoloader v0.1.8 + embedded Payload Manager payload
 src/main.c                Installer entry: embedded payload install, MHD server, browser launch
 src/http_server.c         Routes and static file registry serving
 tools/build_elnino_page.py  Stages frontend/elnino -> build/autoloader
@@ -79,7 +79,7 @@ never installs a shortcut. `SIMULATE=1|2` builds and
    from `src/firmware/supported.js`.
 3. For a supported firmware, `main.js` loads the matching
    `offsets/<fw>.js`, `calibration/<fw>.js`, `impl.js`, `webkit/arw.js`,
-   `native/boot.fast.min.js` and `webkit/fontranges-entry.js` in parallel with
+   `native/boot.fast.js` and `webkit/fontranges-entry.js` in parallel with
    ordered execution. Retired helper modules (`rop.js`, `call.js`, `arena.js`,
    `userland.js`) are not loaded; their boot helpers are inlined in `core.js`.
 4. `fontranges_main()` runs the chain. Progress milestones are mirrored to the

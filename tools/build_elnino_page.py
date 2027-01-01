@@ -9,11 +9,12 @@ ElNino chain actually loads offline:
   index.html, styles.css, project-logo.png, elfldr.elf
   src/core.js, src/main.js
   src/firmware/**, src/webkit/**
-  src/native/boot.fast.min.js
+  src/native/boot.fast.js
 
-The readable boot.fast.js and the retired native helper modules (rop.js,
-call.js, arena.js, userland.js) stay in the source tree for development but
-are not staged, because the boot helpers are inlined in src/core.js.
+The minified boot.fast.min.js bundle and the retired native helper modules
+(rop.js, call.js, arena.js, userland.js) stay in the source tree for
+development/reference but are not staged, because the boot helpers are inlined
+in src/core.js.
 
 No Wobkot/remote-loader runtime is staged: ElNino carries its own WebKit and
 kernel exploit for PS5 14.00-14.42 and starts its bundled elfldr itself.
@@ -33,7 +34,7 @@ REQUIRED_FILES = (
     "elfldr.elf",
     "src/main.js",
     "src/core.js",
-    "src/native/boot.fast.min.js",
+    "src/native/boot.fast.js",
     "src/webkit/arw.js",
     "src/webkit/fontranges-entry.js",
     "src/firmware/supported.js",
@@ -41,9 +42,9 @@ REQUIRED_FILES = (
 )
 
 # Present in source for development/debugging but never staged into the
-# installer: the page loads boot.fast.min.js and the boot helpers are inlined.
+# installer: the page loads boot.fast.js and the boot helpers are inlined.
 UNSTAGED_FILES = (
-    "src/native/boot.fast.js",
+    "src/native/boot.fast.min.js",
     "src/native/boot.original.js",
     "src/native/rop.js",
     "src/native/call.js",
